@@ -22,7 +22,30 @@ app = Flask(__name__,
 
 # Configuration
 class Config:
-    SQLALCHEMY_DATABASE_URI = 'sqlite:///loan_calculator.db'
+    # Database Configuration
+    # Set USE_MYSQL=true in environment to use MySQL, otherwise uses SQLite
+    USE_MYSQL = os.environ.get('USE_MYSQL', 'false').lower() == 'true'
+    
+    if USE_MYSQL:
+        # MySQL Configuration
+        MYSQL_HOST = os.environ.get('MYSQL_HOST', 'localhost')
+        MYSQL_PORT = os.environ.get('MYSQL_PORT', '3306')
+        MYSQL_USER = os.environ.get('MYSQL_USER', 'root')
+        MYSQL_PASSWORD = os.environ.get('MYSQL_PASSWORD', '')
+        MYSQL_DB = os.environ.get('MYSQL_DB', 'loan_calculator')
+        
+        SQLALCHEMY_DATABASE_URI = f'mysql+pymysql://{MYSQL_USER}:{MYSQL_PASSWORD}@{MYSQL_HOST}:{MYSQL_PORT}/{MYSQL_DB}'
+        SQLALCHEMY_ENGINE_OPTIONS = {
+            'pool_recycle': 280,
+            'pool_pre_ping': True,
+            'pool_size': 10,
+            'max_overflow': 20
+        }
+    else:
+        # SQLite Configuration (default)
+        SQLALCHEMY_DATABASE_URI = 'sqlite:///loan_calculator.db'
+        SQLALCHEMY_ENGINE_OPTIONS = {}
+    
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SECRET_KEY = os.environ.get('SECRET_KEY') or 'dev-secret-key-change-in-production'
 
@@ -497,12 +520,27 @@ if __name__ == '__main__':
     try:
         import fpdf
         import openpyxl
+        import pymysql
     except ImportError:
         import subprocess
         import sys
         subprocess.check_call([sys.executable, '-m', 'pip', 'install', 
-                             'fpdf2', 'openpyxl'])
+                             'fpdf2', 'openpyxl', 'pymysql', 'cryptography'])
     
     # Create and run the application
     app = create_app()
+    
+    # Print database configuration
+    if Config.USE_MYSQL:
+        logger.info("=" * 50)
+        logger.info("Using MySQL Database")
+        logger.info(f"Host: {Config.MYSQL_HOST}:{Config.MYSQL_PORT}")
+        logger.info(f"Database: {Config.MYSQL_DB}")
+        logger.info(f"User: {Config.MYSQL_USER}")
+        logger.info("=" * 50)
+    else:
+        logger.info("=" * 50)
+        logger.info("Using SQLite Database")
+        logger.info("=" * 50)
+    
     app.run(debug=True, host='0.0.0.0', port=5000)
