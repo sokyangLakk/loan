@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Calculator - Loan Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .calculator-btn {
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .calculator-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .calculator-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        .display {
+            background: linear-gradient(135deg, #1e3a8a 0%, #312e81 100%);
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.3);
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+        .history-item {
+            transition: all 0.2s ease;
+        }
+        .history-item:hover {
+            background: #f3f4f6;
+            transform: translateX(5px);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-8">
+                    <a href="/" class="flex items-center space-x-2">
+                        <div class="w-10 h-10 gradient-bg rounded-lg flex items-center justify-center">
+                            <i class="fas fa-calculator text-white text-xl"></i>
+                        </div>
+                        <span class="text-2xl font-bold text-gray-800">LoanCalc</span>
+                    </a>
+                    <div class="hidden md:flex space-x-6">
+                        <a href="/" class="text-gray-600 hover:text-purple-600 font-medium transition">
+                            <i class="fas fa-chart-line mr-2"></i>Dashboard
+                        </a>
+                        <a href="/basic" class="text-purple-600 font-medium">
+                            <i class="fas fa-calculator mr-2"></i>Calculator
+                        </a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    {% if current_user.is_authenticated %}
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-purple-600 rounded-full flex items-center justify-center text-white font-bold">
+                                {{ current_user.username[0].upper() }}
+                            </div>
+                            <span class="text-gray-700 font-medium hidden md:block">{{ current_user.username }}</span>
+                        </div>
+                        <a href="{{ url_for('logout') }}" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-medium transition">
+                            <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="text-gray-600 hover:text-purple-600 px-4 py-2 rounded-lg font-medium transition">
+                            <i class="fas fa-sign-in-alt mr-2"></i>Login
+                        </a>
+                        <a href="{{ url_for('signup') }}" class="gradient-bg text-white px-4 py-2 rounded-lg font-medium hover:opacity-90 transition">
+                            <i class="fas fa-user-plus mr-2"></i>Sign Up
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">
+                <i class="fas fa-calculator text-purple-600"></i> Advanced Calculator
+            </h1>
+            <p class="text-gray-600">Powerful calculator with scientific functions and history</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
+            <!-- Calculator -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-2xl shadow-2xl p-8 slide-in">
+                    <!-- Display -->
+                    <div class="mb-6">
+                        <div class="display rounded-xl p-6 mb-2">
+                            <div class="text-right">
+                                <div id="expression" class="text-purple-200 text-sm font-mono h-6 overflow-x-auto">0</div>
+                                <div id="display" class="text-white text-4xl font-bold font-mono mt-2">0</div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center px-2">
+                            <div class="flex space-x-2">
+                                <button id="memoryIndicator" class="text-xs text-gray-400 px-2 py-1 rounded hidden">
+                                    <i class="fas fa-save mr-1"></i>M
+                                </button>
+                            </div>
+                            <button id="clearHistory" class="text-xs text-red-500 hover:text-red-700 px-2 py-1 rounded">
+                                <i class="fas fa-trash mr-1"></i>Clear All
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Mode Toggle -->
+                    <div class="flex justify-center mb-4">
+                        <div class="bg-gray-100 rounded-lg p-1 inline-flex">
+                            <button id="basicMode" class="px-4 py-2 rounded-lg bg-white shadow font-medium text-purple-600 transition">
+                                Basic
+                            </button>
+                            <button id="scientificMode" class="px-4 py-2 rounded-lg text-gray-600 hover:text-purple-600 transition">
+                                Scientific
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Basic Calculator Buttons -->
+                    <div id="basicCalculator" class="grid grid-cols-4 gap-3">
+                        <!-- Row 1 -->
+                        <button onclick="clearAll()" class="calculator-btn bg-red-500 hover:bg-red-600 text-white font-bold py-4 rounded-xl text-lg">
+                            AC
+                        </button>
+                        <button onclick="deleteLast()" class="calculator-btn bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 rounded-xl text-lg">
+                            <i class="fas fa-backspace"></i>
+                        </button>
+                        <button onclick="appendOperator('%')" class="calculator-btn bg-purple-500 hover:bg-purple-600 text-white font-bold py-4 rounded-xl text-lg">
+                            %
+                        </button>
+                        <button onclick="appendOperator('/')" class="calculator-btn bg-purple-500 hover:bg-purple-600 text-white font-bold py-4 rounded-xl text-lg">
+                            ÷
+                        </button>
+
+                        <!-- Row 2 -->
+                        <button onclick="appendNumber('7')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-4 rounded-xl text-xl">
+                            7
+                        </button>
+                        <button onclick="appendNumber('8')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-4 rounded-xl text-xl">
+                            8
+                        </button>
+                        <button onclick="appendNumber('9')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-4 rounded-xl text-xl">
+                            9
+                        </button>
+                        <button onclick="appendOperator('*')" class="calculator-btn bg-purple-500 hover:bg-purple-600 text-white font-bold py-4 rounded-xl text-lg">
+                            ×
+                        </button>
+
+                        <!-- Row 3 -->
+                        <button onclick="appendNumber('4')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-4 rounded-xl text-xl">
+                            4
+                        </button>
+                        <button onclick="appendNumber('5')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-4 rounded-xl text-xl">
+                            5
+                        </button>
+                        <button onclick="appendNumber('6')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-4 rounded-xl text-xl">
+                            6
+                        </button>
+                        <button onclick="appendOperator('-')" class="calculator-btn bg-purple-500 hover:bg-purple-600 text-white font-bold py-4 rounded-xl text-lg">
+                            −
+                        </button>
+
+                        <!-- Row 4 -->
+                        <button onclick="appendNumber('1')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-4 rounded-xl text-xl">
+                            1
+                        </button>
+                        <button onclick="appendNumber('2')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-4 rounded-xl text-xl">
+                            2
+                        </button>
+                        <button onclick="appendNumber('3')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-4 rounded-xl text-xl">
+                            3
+                        </button>
+                        <button onclick="appendOperator('+')" class="calculator-btn bg-purple-500 hover:bg-purple-600 text-white font-bold py-4 rounded-xl text-lg">
+                            +
+                        </button>
+
+                        <!-- Row 5 -->
+                        <button onclick="toggleSign()" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-4 rounded-xl text-lg">
+                            +/−
+                        </button>
+                        <button onclick="appendNumber('0')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-4 rounded-xl text-xl">
+                            0
+                        </button>
+                        <button onclick="appendNumber('.')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-4 rounded-xl text-xl">
+                            .
+                        </button>
+                        <button onclick="calculate()" class="calculator-btn gradient-bg text-white font-bold py-4 rounded-xl text-lg">
+                            =
+                        </button>
+                    </div>
+
+                    <!-- Scientific Calculator Buttons -->
+                    <div id="scientificCalculator" class="hidden">
+                        <div class="grid grid-cols-5 gap-2">
+                            <!-- Row 1: Functions -->
+                            <button onclick="scientificFunction('sqrt')" class="calculator-btn bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-lg text-sm">
+                                √
+                            </button>
+                            <button onclick="scientificFunction('square')" class="calculator-btn bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-lg text-sm">
+                                x²
+                            </button>
+                            <button onclick="scientificFunction('cube')" class="calculator-btn bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-lg text-sm">
+                                x³
+                            </button>
+                            <button onclick="scientificFunction('power')" class="calculator-btn bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-lg text-sm">
+                                xʸ
+                            </button>
+                            <button onclick="scientificFunction('reciprocal')" class="calculator-btn bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-lg text-sm">
+                                1/x
+                            </button>
+
+                            <!-- Row 2: Trig Functions -->
+                            <button onclick="scientificFunction('sin')" class="calculator-btn bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-lg text-sm">
+                                sin
+                            </button>
+                            <button onclick="scientificFunction('cos')" class="calculator-btn bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-lg text-sm">
+                                cos
+                            </button>
+                            <button onclick="scientificFunction('tan')" class="calculator-btn bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-lg text-sm">
+                                tan
+                            </button>
+                            <button onclick="scientificFunction('ln')" class="calculator-btn bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-lg text-sm">
+                                ln
+                            </button>
+                            <button onclick="scientificFunction('log')" class="calculator-btn bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-lg text-sm">
+                                log
+                            </button>
+
+                            <!-- Row 3: Memory & Constants -->
+                            <button onclick="memoryStore()" class="calculator-btn bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 rounded-lg text-sm">
+                                MS
+                            </button>
+                            <button onclick="memoryRecall()" class="calculator-btn bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 rounded-lg text-sm">
+                                MR
+                            </button>
+                            <button onclick="memoryClear()" class="calculator-btn bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 rounded-lg text-sm">
+                                MC
+                            </button>
+                            <button onclick="appendNumber(Math.PI.toString())" class="calculator-btn bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-3 rounded-lg text-sm">
+                                π
+                            </button>
+                            <button onclick="appendNumber(Math.E.toString())" class="calculator-btn bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-3 rounded-lg text-sm">
+                                e
+                            </button>
+
+                            <!-- Row 4: Parentheses & Operators -->
+                            <button onclick="appendOperator('(')" class="calculator-btn bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 rounded-lg">
+                                (
+                            </button>
+                            <button onclick="appendOperator(')')" class="calculator-btn bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 rounded-lg">
+                                )
+                            </button>
+                            <button onclick="clearAll()" class="calculator-btn bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded-lg text-sm">
+                                AC
+                            </button>
+                            <button onclick="deleteLast()" class="calculator-btn bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-lg">
+                                <i class="fas fa-backspace"></i>
+                            </button>
+                            <button onclick="appendOperator('/')" class="calculator-btn bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 rounded-lg">
+                                ÷
+                            </button>
+
+                            <!-- Numbers and basic operations (compact) -->
+                            <button onclick="appendNumber('7')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-3 rounded-lg">7</button>
+                            <button onclick="appendNumber('8')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-3 rounded-lg">8</button>
+                            <button onclick="appendNumber('9')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-3 rounded-lg">9</button>
+                            <button onclick="appendOperator('%')" class="calculator-btn bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 rounded-lg">%</button>
+                            <button onclick="appendOperator('*')" class="calculator-btn bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 rounded-lg">×</button>
+
+                            <button onclick="appendNumber('4')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-3 rounded-lg">4</button>
+                            <button onclick="appendNumber('5')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-3 rounded-lg">5</button>
+                            <button onclick="appendNumber('6')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-3 rounded-lg">6</button>
+                            <button onclick="scientificFunction('factorial')" class="calculator-btn bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-lg text-sm">n!</button>
+                            <button onclick="appendOperator('-')" class="calculator-btn bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 rounded-lg">−</button>
+
+                            <button onclick="appendNumber('1')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-3 rounded-lg">1</button>
+                            <button onclick="appendNumber('2')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-3 rounded-lg">2</button>
+                            <button onclick="appendNumber('3')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-3 rounded-lg">3</button>
+                            <button onclick="scientificFunction('abs')" class="calculator-btn bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-lg text-sm">|x|</button>
+                            <button onclick="appendOperator('+')" class="calculator-btn bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 rounded-lg">+</button>
+
+                            <button onclick="toggleSign()" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-3 rounded-lg">+/−</button>
+                            <button onclick="appendNumber('0')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-3 rounded-lg">0</button>
+                            <button onclick="appendNumber('.')" class="calculator-btn bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-3 rounded-lg">.</button>
+                            <button onclick="scientificFunction('exp')" class="calculator-btn bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-lg text-sm">EXP</button>
+                            <button onclick="calculate()" class="calculator-btn gradient-bg text-white font-bold py-3 rounded-lg">=</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Panel -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-2xl shadow-xl p-6 sticky top-24">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-bold text-gray-800">
+                            <i class="fas fa-history text-purple-600 mr-2"></i>History
+                        </h3>
+                        <button onclick="clearHistory()" class="text-red-500 hover:text-red-700 text-sm">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                    
+                    <div id="historyList" class="space-y-2 max-h-96 overflow-y-auto">
+                        <div class="text-center text-gray-400 py-8">
+                            <i class="fas fa-calculator text-4xl mb-2"></i>
+                            <p class="text-sm">No calculations yet</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Reference -->
+                <div class="bg-white rounded-2xl shadow-xl p-6 mt-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-3">
+                        <i class="fas fa-keyboard text-purple-600 mr-2"></i>Keyboard Shortcuts
+                    </h3>
+                    <div class="text-sm text-gray-600 space-y-2">
+                        <div class="flex justify-between">
+                            <span>Enter/=</span>
+                            <span class="text-gray-400">Calculate</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Esc</span>
+                            <span class="text-gray-400">Clear</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Backspace</span>
+                            <span class="text-gray-400">Delete</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>0-9, +, -, *, /</span>
+                            <span class="text-gray-400">Input</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentValue = '0';
+        let expression = '0';
+        let memory = 0;
+        let history = [];
+        let isScientific = false;
+
+        const display = document.getElementById('display');
+        const expressionDisplay = document.getElementById('expression');
+        const historyList = document.getElementById('historyList');
+        const memoryIndicator = document.getElementById('memoryIndicator');
+
+        // Mode switching
+        document.getElementById('basicMode').addEventListener('click', () => {
+            isScientific = false;
+            document.getElementById('basicCalculator').classList.remove('hidden');
+            document.getElementById('scientificCalculator').classList.add('hidden');
+            document.getElementById('basicMode').classList.add('bg-white', 'shadow', 'text-purple-600');
+            document.getElementById('basicMode').classList.remove('text-gray-600');
+            document.getElementById('scientificMode').classList.remove('bg-white', 'shadow', 'text-purple-600');
+            document.getElementById('scientificMode').classList.add('text-gray-600');
+        });
+
+        document.getElementById('scientificMode').addEventListener('click', () => {
+            isScientific = true;
+            document.getElementById('basicCalculator').classList.add('hidden');
+            document.getElementById('scientificCalculator').classList.remove('hidden');
+            document.getElementById('scientificMode').classList.add('bg-white', 'shadow', 'text-purple-600');
+            document.getElementById('scientificMode').classList.remove('text-gray-600');
+            document.getElementById('basicMode').classList.remove('bg-white', 'shadow', 'text-purple-600');
+            document.getElementById('basicMode').classList.add('text-gray-600');
+        });
+
+        function updateDisplay() {
+            display.textContent = currentValue;
+            expressionDisplay.textContent = expression;
+        }
+
+        function appendNumber(num) {
+            if (currentValue === '0' || currentValue === 'Error') {
+                currentValue = num;
+                expression = num;
+            } else {
+                currentValue += num;
+                expression += num;
+            }
+            updateDisplay();
+        }
+
+        function appendOperator(op) {
+            if (currentValue === 'Error') {
+                clearAll();
+                return;
+            }
+            
+            const operators = ['+', '-', '*', '/', '%', '(', ')'];
+            const lastChar = expression.slice(-1);
+            
+            if (operators.includes(lastChar) && operators.includes(op) && op !== '(' && op !== ')') {
+                expression = expression.slice(0, -1) + op;
+            } else {
+                expression += op;
+            }
+            
+            currentValue = op;
+            updateDisplay();
+        }
+
+        function clearAll() {
+            currentValue = '0';
+            expression = '0';
+            updateDisplay();
+        }
+
+        function deleteLast() {
+            if (currentValue === 'Error') {
+                clearAll();
+                return;
+            }
+            
+            expression = expression.slice(0, -1) || '0';
+            currentValue = expression.split(/[\+\-\*\/\%\(\)]/).pop() || '0';
+            updateDisplay();
+        }
+
+        function toggleSign() {
+            if (currentValue !== '0' && currentValue !== 'Error') {
+                if (currentValue.startsWith('-')) {
+                    currentValue = currentValue.slice(1);
+                } else {
+                    currentValue = '-' + currentValue;
+                }
+                updateDisplay();
+            }
+        }
+
+        function calculate() {
+            try {
+                let expr = expression.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+                let result = eval(expr);
+                
+                if (isNaN(result) || !isFinite(result)) {
+                    throw new Error('Invalid calculation');
+                }
+                
+                result = Math.round(result * 100000000) / 100000000; // Round to 8 decimal places
+                
+                addToHistory(expression, result);
+                
+                currentValue = result.toString();
+                expression = result.toString();
+                updateDisplay();
+            } catch (error) {
+                currentValue = 'Error';
+                updateDisplay();
+                setTimeout(() => {
+                    clearAll();
+                }, 1500);
+            }
+        }
+
+        function scientificFunction(func) {
+            try {
+                let value = parseFloat(currentValue);
+                let result;
+
+                switch(func) {
+                    case 'sqrt':
+                        result = Math.sqrt(value);
+                        break;
+                    case 'square':
+                        result = value * value;
+                        break;
+                    case 'cube':
+                        result = value * value * value;
+                        break;
+                    case 'reciprocal':
+                        result = 1 / value;
+                        break;
+                    case 'sin':
+                        result = Math.sin(value);
+                        break;
+                    case 'cos':
+                        result = Math.cos(value);
+                        break;
+                    case 'tan':
+                        result = Math.tan(value);
+                        break;
+                    case 'ln':
+                        result = Math.log(value);
+                        break;
+                    case 'log':
+                        result = Math.log10(value);
+                        break;
+                    case 'factorial':
+                        result = factorial(Math.floor(value));
+                        break;
+                    case 'abs':
+                        result = Math.abs(value);
+                        break;
+                    case 'exp':
+                        result = Math.exp(value);
+                        break;
+                    case 'power':
+                        appendOperator('**');
+                        return;
+                    default:
+                        return;
+                }
+
+                result = Math.round(result * 100000000) / 100000000;
+                addToHistory(`${func}(${value})`, result);
+                currentValue = result.toString();
+                expression = result.toString();
+                updateDisplay();
+            } catch (error) {
+                currentValue = 'Error';
+                updateDisplay();
+                setTimeout(clearAll, 1500);
+            }
+        }
+
+        function factorial(n) {
+            if (n < 0) throw new Error('Invalid input');
+            if (n === 0 || n === 1) return 1;
+            return n * factorial(n - 1);
+        }
+
+        function memoryStore() {
+            memory = parseFloat(currentValue) || 0;
+            memoryIndicator.classList.remove('hidden');
+            memoryIndicator.classList.add('text-purple-600');
+        }
+
+        function memoryRecall() {
+            currentValue = memory.toString();
+            expression = memory.toString();
+            updateDisplay();
+        }
+
+        function memoryClear() {
+            memory = 0;
+            memoryIndicator.classList.add('hidden');
+        }
+
+        function addToHistory(expr, result) {
+            history.unshift({ expression: expr, result: result });
+            if (history.length > 20) history.pop(); // Keep last 20
+            updateHistoryDisplay();
+        }
+
+        function updateHistoryDisplay() {
+            if (history.length === 0) {
+                historyList.innerHTML = `
+                    <div class="text-center text-gray-400 py-8">
+                        <i class="fas fa-calculator text-4xl mb-2"></i>
+                        <p class="text-sm">No calculations yet</p>
+                    </div>
+                `;
+                return;
+            }
+
+            historyList.innerHTML = history.map((item, index) => `
+                <div class="history-item p-3 rounded-lg border border-gray-200 cursor-pointer" 
+                     onclick="useHistoryItem(${index})">
+                    <div class="text-xs text-gray-500 truncate">${item.expression}</div>
+                    <div class="text-lg font-bold text-gray-800">= ${item.result}</div>
+                </div>
+            `).join('');
+        }
+
+        function useHistoryItem(index) {
+            const item = history[index];
+            currentValue = item.result.toString();
+            expression = item.result.toString();
+            updateDisplay();
+        }
+
+        function clearHistory() {
+            history = [];
+            updateHistoryDisplay();
+        }
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') {
+                appendNumber(e.key);
+            } else if (e.key === '.') {
+                appendNumber('.');
+            } else if (['+', '-', '*', '/', '%', '(', ')'].includes(e.key)) {
+                appendOperator(e.key);
+            } else if (e.key === 'Enter' || e.key === '=') {
+                e.preventDefault();
+                calculate();
+            } else if (e.key === 'Escape') {
+                clearAll();
+            } else if (e.key === 'Backspace') {
+                e.preventDefault();
+                deleteLast();
+            }
+        });
+
+        // Initialize
+        updateDisplay();
+    </script>
+</body>
+</html>

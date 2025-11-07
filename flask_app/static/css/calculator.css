@@ -1,0 +1,243 @@
+/* CSS Variables for consistent theming */
+:root {
+    --primary-color: #3498db;
+    --secondary-color: #2980b9;
+    --light-color: #ecf0f1;
+    --dark-color: #2c3e50;
+    --success-color: #27ae60;
+    --danger-color: #e74c3c;
+    --border-radius: 4px;
+    --box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+}
+
+/* Reset and base styles */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f5f7fa;
+    color: #333;
+    line-height: 1.6;
+    padding: 20px;
+}
+
+/* Main container */
+.container {
+    max-width: 1000px;
+    margin: 0 auto;
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: var(--box-shadow);
+    overflow: hidden;
+}
+
+/* Header styles */
+header {
+    background-color: var(--primary-color);
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+
+h1 {
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+/* Calculator section styles */
+.calculator {
+    padding: 20px;
+    border-bottom: 1px solid #eee;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 600;
+}
+
+input[type="number"],
+select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: var(--border-radius);
+    font-size: 16px;
+}
+
+/* Radio button group styles */
+.radio-group {
+    display: flex;
+    gap: 15px;
+    margin-top: 5px;
+}
+
+.radio-option {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* Button styles */
+button {
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: var(--border-radius);
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 600;
+    transition: background-color 0.3s;
+}
+
+button:hover {
+    opacity: 0.9;
+}
+
+.calculate-btn {
+    width: 100%;
+    background-color: var(--primary-color);
+    margin-top: 10px;
+}
+
+.calculate-btn:hover {
+    background-color: var(--secondary-color);
+}
+
+/* Results section styles */
+.results {
+    padding: 20px;
+    display: none;
+    /* Hidden by default */
+}
+
+/* Summary section styles */
+.summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.summary-item {
+    background-color: var(--light-color);
+    padding: 15px;
+    border-radius: var(--border-radius);
+    text-align: center;
+}
+
+.summary-value {
+    font-size: 24px;
+    font-weight: bold;
+    color: var(--primary-color);
+    margin-top: 5px;
+}
+
+/* Export buttons styles */
+.export-buttons {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.export-btn {
+    flex: 1;
+}
+
+.pdf-btn {
+    background-color: var(--danger-color);
+}
+
+.excel-btn {
+    background-color: var(--success-color);
+}
+
+/* Toggle schedule button */
+.toggle-schedule {
+    background-color: var(--dark-color);
+    margin-bottom: 15px;
+    width: 100%;
+}
+
+/* Amortization schedule table */
+.amortization-schedule {
+    display: none;
+    /* Hidden by default */
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+th,
+td {
+    padding: 12px 15px;
+    text-align: right;
+    border-bottom: 1px solid #ddd;
+}
+
+th {
+    background-color: var(--light-color);
+    font-weight: 600;
+}
+
+tr:hover {
+    background-color: #f9f9f9;
+}
+
+.period-col {
+    text-align: center;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .summary {
+        grid-template-columns: 1fr;
+    }
+
+    .export-buttons {
+        flex-direction: column;
+    }
+
+    th,
+    td {
+        padding: 8px 10px;
+    }
+}
+
+/* Floating icon button */
+.basic-icon-btn {
+    position: fixed;
+    /* ធ្វើអោយ button អចលន៍លើ screen */
+    right: 20px;
+    /* ចម្ងាយពីផ្នែកស្តាំ 20px */
+    bottom: 20px;
+    /* ចម្ងាយពីផ្នែកខាងក្រោម 20px */
+    background-color: #fff;
+    border: 2px solid green;
+    border-radius: 12px;
+    padding: 15px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s, background-color 0.2s;
+    z-index: 1000;
+    /* ធានាថា button នៅលើ content ផ្សេង */
+}
+
+.basic-icon-btn:hover {
+    background-color: #e0ffe0;
+    transform: scale(1.1);
+}

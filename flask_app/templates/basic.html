@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basic Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+    <nav class="bg-blue-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <a href="/" class="text-xl font-bold">Basic Calculator</a>
+            <div class="space-x-4">
+                <a href="/" class="hover:bg-blue-700 px-3 py-2 rounded">Loan Calculator</a>
+                <a href="/basic" class="hover:bg-blue-700 px-3 py-2 rounded">Basic Calculator</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4 py-8 max-w-md">
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <input type="text" id="display" class="w-full p-4 text-3xl text-right border border-gray-300 rounded-lg mb-4" readonly>
+            
+            <div class="grid grid-cols-4 gap-3">
+                <button onclick="clearDisplay()" class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 rounded transition">C</button>
+                <button onclick="appendToDisplay('(')" class="bg-gray-200 hover:bg-gray-300 font-bold py-3 rounded transition">(</button>
+                <button onclick="appendToDisplay(')')" class="bg-gray-200 hover:bg-gray-300 font-bold py-3 rounded transition">)</button>
+                <button onclick="appendToDisplay('/')" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded transition">/</button>
+                
+                <button onclick="appendToDisplay('7')" class="bg-gray-100 hover:bg-gray-200 font-bold py-3 rounded transition">7</button>
+                <button onclick="appendToDisplay('8')" class="bg-gray-100 hover:bg-gray-200 font-bold py-3 rounded transition">8</button>
+                <button onclick="appendToDisplay('9')" class="bg-gray-100 hover:bg-gray-200 font-bold py-3 rounded transition">9</button>
+                <button onclick="appendToDisplay('*')" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded transition">×</button>
+                
+                <button onclick="appendToDisplay('4')" class="bg-gray-100 hover:bg-gray-200 font-bold py-3 rounded transition">4</button>
+                <button onclick="appendToDisplay('5')" class="bg-gray-100 hover:bg-gray-200 font-bold py-3 rounded transition">5</button>
+                <button onclick="appendToDisplay('6')" class="bg-gray-100 hover:bg-gray-200 font-bold py-3 rounded transition">6</button>
+                <button onclick="appendToDisplay('-')" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded transition">-</button>
+                
+                <button onclick="appendToDisplay('1')" class="bg-gray-100 hover:bg-gray-200 font-bold py-3 rounded transition">1</button>
+                <button onclick="appendToDisplay('2')" class="bg-gray-100 hover:bg-gray-200 font-bold py-3 rounded transition">2</button>
+                <button onclick="appendToDisplay('3')" class="bg-gray-100 hover:bg-gray-200 font-bold py-3 rounded transition">3</button>
+                <button onclick="appendToDisplay('+')" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded transition">+</button>
+                
+                <button onclick="appendToDisplay('0')" class="col-span-2 bg-gray-100 hover:bg-gray-200 font-bold py-3 rounded transition">0</button>
+                <button onclick="appendToDisplay('.')" class="bg-gray-100 hover:bg-gray-200 font-bold py-3 rounded transition">.</button>
+                <button onclick="calculate()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded transition">=</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let display = document.getElementById('display');
+        let currentInput = '0';
+        let firstOperand = null;
+        let operator = null;
+        let waitingForSecondOperand = false;
+
+        function updateDisplay() {
+            display.value = currentInput;
+        }
+
+        function appendToDisplay(value) {
+            if (waitingForSecondOperand) {
+                currentInput = value;
+                waitingForSecondOperand = false;
+            } else {
+                currentInput = currentInput === '0' ? value : currentInput + value;
+            }
+            updateDisplay();
+        }
+
+        function clearDisplay() {
+            currentInput = '0';
+            firstOperand = null;
+            operator = null;
+            waitingForSecondOperand = false;
+            updateDisplay();
+        }
+
+        function calculate() {
+            try {
+                // Replace × with * for evaluation
+                const expression = currentInput.replace(/×/g, '*');
+                currentInput = eval(expression).toString();
+                updateDisplay();
+            } catch {
+                currentInput = 'Error';
+                updateDisplay();
+                // Reset after error
+                setTimeout(clearDisplay, 1000);
+            }
+        }
+
+        // Initialize
+        updateDisplay();
+
+        // Keyboard support
+        document.addEventListener('keydown', function(event) {
+            const key = event.key;
+            
+            if (/[0-9.]/.test(key)) {
+                appendToDisplay(key);
+            } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                appendToDisplay(key === '*' ? '×' : key);
+            } else if (key === 'Enter' || key === '=') {
+                calculate();
+            } else if (key === 'Escape') {
+                clearDisplay();
+            } else if (key === 'Backspace') {
+                currentInput = currentInput.length > 1 ? currentInput.slice(0, -1) : '0';
+                updateDisplay();
+            } else if (key === '(' || key === ')') {
+                appendToDisplay(key);
+            }
+        });
+    </script>
+</body>
+</html>

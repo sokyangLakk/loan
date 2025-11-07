@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Loan Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.6s ease-out;
+        }
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            width: 20px;
+            height: 20px;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Top Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-8">
+                    <a href="/" class="flex items-center space-x-2">
+                        <div class="w-10 h-10 gradient-bg rounded-lg flex items-center justify-center">
+                            <i class="fas fa-calculator text-white text-xl"></i>
+                        </div>
+                        <span class="text-2xl font-bold text-gray-800">LoanCalc</span>
+                    </a>
+                    <div class="hidden md:flex space-x-6">
+                        <a href="/" class="text-gray-600 hover:text-purple-600 font-medium transition">
+                            <i class="fas fa-chart-line mr-2"></i>Dashboard
+                        </a>
+                        <a href="/basic" class="text-gray-600 hover:text-purple-600 font-medium transition">
+                            <i class="fas fa-calculator mr-2"></i>Basic Calculator
+                        </a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    {% if current_user.is_authenticated %}
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-purple-600 rounded-full flex items-center justify-center text-white font-bold">
+                                {{ current_user.username[0].upper() }}
+                            </div>
+                            <span class="text-gray-700 font-medium hidden md:block">{{ current_user.username }}</span>
+                        </div>
+                        <a href="{{ url_for('logout') }}" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-medium transition">
+                            <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="text-gray-600 hover:text-purple-600 px-4 py-2 rounded-lg font-medium transition">
+                            <i class="fas fa-sign-in-alt mr-2"></i>Login
+                        </a>
+                        <a href="{{ url_for('signup') }}" class="gradient-bg text-white px-4 py-2 rounded-lg font-medium hover:opacity-90 transition">
+                            <i class="fas fa-user-plus mr-2"></i>Sign Up
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-6 py-8">
+        <!-- Welcome Header -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">
+                {% if current_user.is_authenticated %}
+                    Welcome back, {{ current_user.username }}! 👋
+                {% else %}
+                    Loan Calculator Dashboard 📊
+                {% endif %}
+            </h1>
+            <p class="text-gray-600 mt-2">Calculate and manage your loan details with ease</p>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="stat-card rounded-xl p-6 text-white shadow-lg">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-purple-100 text-sm font-medium">Total Calculated</p>
+                        <h3 class="text-3xl font-bold mt-2" id="totalCalculations">0</h3>
+                        <p class="text-purple-100 text-xs mt-1">Loan calculations</p>
+                    </div>
+                    <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                        <i class="fas fa-file-invoice-dollar text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl p-6 shadow-lg card">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Last Calculation</p>
+                        <h3 class="text-3xl font-bold mt-2 text-gray-800" id="lastAmount">$0</h3>
+                        <p class="text-gray-500 text-xs mt-1">Loan amount</p>
+                    </div>
+                    <div class="bg-green-100 p-3 rounded-lg">
+                        <i class="fas fa-dollar-sign text-green-600 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl p-6 shadow-lg card">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-gray-600 text-sm font-medium">Average Rate</p>
+                        <h3 class="text-3xl font-bold mt-2 text-gray-800" id="avgRate">0%</h3>
+                        <p class="text-gray-500 text-xs mt-1">Interest rate</p>
+                    </div>
+                    <div class="bg-blue-100 p-3 rounded-lg">
+                        <i class="fas fa-percentage text-blue-600 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Calculator Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Calculator Input -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-lg p-8">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">
+                            <i class="fas fa-calculator text-purple-600 mr-2"></i>Calculate Your Loan
+                        </h2>
+                        <button id="resetBtn" class="text-gray-500 hover:text-red-500 transition">
+                            <i class="fas fa-redo-alt"></i>
+                        </button>
+                    </div>
+
+                    <form id="loanForm" class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                    <i class="fas fa-money-bill-wave text-green-500 mr-2"></i>Loan Amount
+                                </label>
+                                <div class="relative">
+                                    <span class="absolute left-4 top-3 text-gray-400 font-medium">$</span>
+                                    <input type="number" id="loanAmount" 
+                                        class="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none transition"
+                                        placeholder="50,000" step="100" min="0">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                    <i class="fas fa-percent text-blue-500 mr-2"></i>Interest Rate
+                                </label>
+                                <div class="relative">
+                                    <input type="number" id="interestRate" 
+                                        class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none transition"
+                                        placeholder="5.5" step="0.1" min="0" max="100">
+                                    <span class="absolute right-4 top-3 text-gray-400 font-medium">%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                    <i class="fas fa-calendar-alt text-orange-500 mr-2"></i>Loan Term
+                                </label>
+                                <input type="number" id="term" 
+                                    class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none transition"
+                                    placeholder="30" min="1">
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                    <i class="fas fa-clock text-purple-500 mr-2"></i>Term Type
+                                </label>
+                                <select id="termType" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none transition">
+                                    <option value="years">Years</option>
+                                    <option value="months">Months</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="button" id="calculateBtn"
+                            class="w-full gradient-bg text-white font-bold py-4 rounded-lg hover:opacity-90 transition transform hover:scale-105 shadow-lg">
+                            <span id="calculateText">
+                                <i class="fas fa-calculator mr-2"></i>Calculate Loan
+                            </span>
+                            <span id="calculateSpinner" class="hidden">
+                                <div class="spinner inline-block"></div>
+                                <span class="ml-2">Calculating...</span>
+                            </span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Results Panel -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-xl shadow-lg p-8 sticky top-24">
+                    <h2 class="text-xl font-bold text-gray-800 mb-6">
+                        <i class="fas fa-chart-bar text-purple-600 mr-2"></i>Loan Summary
+                    </h2>
+
+                    <div class="space-y-4">
+                        <div class="bg-gradient-to-r from-green-50 to-green-100 rounded-lg p-4 border-l-4 border-green-500">
+                            <p class="text-xs text-green-600 font-semibold uppercase mb-1">Monthly Payment</p>
+                            <p id="monthlyPayment" class="text-2xl font-bold text-green-700">$0.00</p>
+                        </div>
+
+                        <div class="bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg p-4 border-l-4 border-blue-500">
+                            <p class="text-xs text-blue-600 font-semibold uppercase mb-1">Total Interest</p>
+                            <p id="totalInterest" class="text-2xl font-bold text-blue-700">$0.00</p>
+                        </div>
+
+                        <div class="bg-gradient-to-r from-purple-50 to-purple-100 rounded-lg p-4 border-l-4 border-purple-500">
+                            <p class="text-xs text-purple-600 font-semibold uppercase mb-1">Total Payment</p>
+                            <p id="totalPayment" class="text-2xl font-bold text-purple-700">$0.00</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 pt-6 border-t border-gray-200 space-y-3">
+                        <button id="exportPdf" disabled
+                            class="w-full bg-red-500 hover:bg-red-600 text-white font-semibold py-3 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fas fa-file-pdf mr-2"></i>Export to PDF
+                        </button>
+                        <button id="exportExcel" disabled
+                            class="w-full bg-green-500 hover:bg-green-600 text-white font-semibold py-3 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fas fa-file-excel mr-2"></i>Export to Excel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Amortization Schedule -->
+        <div class="mt-8 bg-white rounded-xl shadow-lg p-8 fade-in" id="scheduleSection" style="display: none;">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">
+                    <i class="fas fa-table text-purple-600 mr-2"></i>Amortization Schedule
+                </h2>
+                <div class="flex space-x-3">
+                    <button id="toggleSchedule" class="text-purple-600 hover:text-purple-800 font-medium transition">
+                        <i class="fas fa-eye-slash mr-1"></i>Hide
+                    </button>
+                    <button id="printSchedule" class="text-gray-600 hover:text-gray-800 font-medium transition">
+                        <i class="fas fa-print mr-1"></i>Print
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-lg border border-gray-200">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gradient-to-r from-purple-600 to-purple-700">
+                        <tr>
+                            <th class="px-6 py-4 text-left text-xs font-bold text-white uppercase tracking-wider">Month</th>
+                            <th class="px-6 py-4 text-right text-xs font-bold text-white uppercase tracking-wider">Payment</th>
+                            <th class="px-6 py-4 text-right text-xs font-bold text-white uppercase tracking-wider">Principal</th>
+                            <th class="px-6 py-4 text-right text-xs font-bold text-white uppercase tracking-wider">Interest</th>
+                            <th class="px-6 py-4 text-right text-xs font-bold text-white uppercase tracking-wider">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody id="amortizationBody" class="bg-white divide-y divide-gray-200">
+                        <tr>
+                            <td colspan="5" class="px-6 py-12 text-center text-gray-500">
+                                <i class="fas fa-info-circle text-4xl text-gray-300 mb-3"></i>
+                                <p>No data available. Calculate a loan to see the schedule.</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-4 flex justify-between items-center text-sm">
+                <span id="scheduleSummary" class="text-gray-600"></span>
+                <span id="lastUpdated" class="text-gray-400"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-20 right-6 max-w-md transform translate-x-96 transition-transform duration-300 z-50">
+        <div class="bg-white rounded-lg shadow-2xl border-l-4 border-purple-600 p-4 flex items-center space-x-3">
+            <div id="toastIcon" class="flex-shrink-0">
+                <i class="fas fa-check-circle text-green-500 text-2xl"></i>
+            </div>
+            <div class="flex-1">
+                <p id="toastMessage" class="text-gray-800 font-medium">Success message</p>
+            </div>
+            <button onclick="hideToast()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let currentSchedule = [];
+        let lastCalculation = null;
+
+        document.getElementById('calculateBtn').addEventListener('click', calculateLoan);
+        document.getElementById('exportPdf').addEventListener('click', exportToPDF);
+        document.getElementById('exportExcel').addEventListener('click', exportToExcel);
+        document.getElementById('toggleSchedule').addEventListener('click', toggleSchedule);
+        document.getElementById('printSchedule').addEventListener('click', () => window.print());
+        document.getElementById('resetBtn').addEventListener('click', resetForm);
+
+        function resetForm() {
+            document.getElementById('loanForm').reset();
+            document.getElementById('monthlyPayment').textContent = '$0.00';
+            document.getElementById('totalInterest').textContent = '$0.00';
+            document.getElementById('totalPayment').textContent = '$0.00';
+            document.getElementById('scheduleSection').style.display = 'none';
+            document.getElementById('exportPdf').disabled = true;
+            document.getElementById('exportExcel').disabled = true;
+        }
+
+        async function calculateLoan() {
+            const loanAmount = parseFloat(document.getElementById('loanAmount').value);
+            const interestRate = parseFloat(document.getElementById('interestRate').value);
+            const term = parseInt(document.getElementById('term').value);
+            const termType = document.getElementById('termType').value;
+
+            if (!loanAmount || !interestRate || !term) {
+                showToast('Please fill in all fields', 'error');
+                return;
+            }
+
+            const calculateText = document.getElementById('calculateText');
+            const calculateSpinner = document.getElementById('calculateSpinner');
+            const calculateBtn = document.getElementById('calculateBtn');
+            
+            calculateText.classList.add('hidden');
+            calculateSpinner.classList.remove('hidden');
+            calculateBtn.disabled = true;
+
+            try {
+                const response = await fetch('/api/calculate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ loanAmount, interestRate, term, termType })
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || 'Calculation failed');
+
+                updateResultsUI(data);
+                currentSchedule = data.schedule || [];
+                lastCalculation = { loanAmount, interestRate, term, termType };
+
+                document.getElementById('exportPdf').disabled = false;
+                document.getElementById('exportExcel').disabled = false;
+
+                updateStats();
+                showToast('Calculation completed successfully!', 'success');
+
+            } catch (error) {
+                console.error('Error:', error);
+                showToast(error.message || 'An error occurred', 'error');
+            } finally {
+                calculateText.classList.remove('hidden');
+                calculateSpinner.classList.add('hidden');
+                calculateBtn.disabled = false;
+            }
+        }
+
+        function updateResultsUI(data) {
+            const formatCurrency = (amount) => new Intl.NumberFormat('en-US', { 
+                style: 'currency', 
+                currency: 'USD' 
+            }).format(amount);
+
+            document.getElementById('monthlyPayment').textContent = formatCurrency(data.monthly_payment);
+            document.getElementById('totalInterest').textContent = formatCurrency(data.total_interest);
+            document.getElementById('totalPayment').textContent = formatCurrency(data.total_payment);
+
+            updateAmortizationTable(data.schedule || []);
+
+            document.getElementById('scheduleSection').style.display = 'block';
+            document.getElementById('lastUpdated').textContent = `Updated: ${new Date().toLocaleString()}`;
+            document.getElementById('scheduleSummary').textContent = `${data.schedule?.length || 0} payments`;
+        }
+
+        function updateAmortizationTable(schedule) {
+            const tableBody = document.getElementById('amortizationBody');
+            tableBody.innerHTML = '';
+            
+            if (!schedule || schedule.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="5" class="px-6 py-12 text-center text-gray-500">No schedule data</td></tr>';
+                return;
+            }
+
+            const formatCurrency = (amount) => new Intl.NumberFormat('en-US', { 
+                style: 'currency', 
+                currency: 'USD' 
+            }).format(amount);
+
+            schedule.forEach((row, index) => {
+                const tr = document.createElement('tr');
+                tr.className = `hover:bg-purple-50 transition ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`;
+                tr.innerHTML = `
+                    <td class="px-6 py-4 text-sm font-medium text-gray-900">${row.month}</td>
+                    <td class="px-6 py-4 text-sm text-right font-semibold text-gray-900">${formatCurrency(row.payment)}</td>
+                    <td class="px-6 py-4 text-sm text-right text-gray-600">${formatCurrency(row.principal)}</td>
+                    <td class="px-6 py-4 text-sm text-right text-gray-600">${formatCurrency(row.interest)}</td>
+                    <td class="px-6 py-4 text-sm text-right font-semibold ${row.balance <= 0 ? 'text-green-600' : 'text-gray-900'}">
+                        ${formatCurrency(row.balance)}
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        function updateStats() {
+            document.getElementById('totalCalculations').textContent = '1';
+            document.getElementById('lastAmount').textContent = 
+                new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(lastCalculation?.loanAmount || 0);
+            document.getElementById('avgRate').textContent = (lastCalculation?.interestRate || 0) + '%';
+        }
+
+        function toggleSchedule() {
+            const section = document.getElementById('scheduleSection');
+            const btn = document.getElementById('toggleSchedule');
+            const isVisible = section.style.display !== 'none';
+            
+            section.style.display = isVisible ? 'none' : 'block';
+            btn.innerHTML = isVisible ? '<i class="fas fa-eye mr-1"></i>Show' : '<i class="fas fa-eye-slash mr-1"></i>Hide';
+        }
+
+        async function exportToPDF() {
+            if (!currentSchedule || currentSchedule.length === 0) {
+                showToast('No data to export', 'error');
+                return;
+            }
+
+            try {
+                const btn = document.getElementById('exportPdf');
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Exporting...';
+
+                const response = await fetch('/api/export/pdf', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ schedule: currentSchedule })
+                });
+
+                if (!response.ok) throw new Error('Failed to generate PDF');
+
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `loan_schedule_${new Date().toISOString().split('T')[0]}.pdf`;
+                a.click();
+                window.URL.revokeObjectURL(url);
+
+                showToast('PDF exported successfully!', 'success');
+            } catch (error) {
+                showToast('Error exporting PDF', 'error');
+            } finally {
+                const btn = document.getElementById('exportPdf');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-file-pdf mr-2"></i>Export to PDF';
+            }
+        }
+
+        async function exportToExcel() {
+            if (!currentSchedule || currentSchedule.length === 0) {
+                showToast('No data to export', 'error');
+                return;
+            }
+
+            try {
+                const btn = document.getElementById('exportExcel');
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Exporting...';
+
+                const response = await fetch('/api/export/excel', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ schedule: currentSchedule })
+                });
+
+                if (!response.ok) throw new Error('Failed to generate Excel');
+
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `loan_schedule_${new Date().toISOString().split('T')[0]}.xlsx`;
+                a.click();
+                window.URL.revokeObjectURL(url);
+
+                showToast('Excel exported successfully!', 'success');
+            } catch (error) {
+                showToast('Error exporting Excel', 'error');
+            } finally {
+                const btn = document.getElementById('exportExcel');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-file-excel mr-2"></i>Export to Excel';
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+            
+            toastMessage.textContent = message;
+            
+            if (type === 'error') {
+                toastIcon.innerHTML = '<i class="fas fa-exclamation-circle text-red-500 text-2xl"></i>';
+                toast.querySelector('.border-l-4').classList.remove('border-purple-600');
+                toast.querySelector('.border-l-4').classList.add('border-red-600');
+            } else {
+                toastIcon.innerHTML = '<i class="fas fa-check-circle text-green-500 text-2xl"></i>';
+                toast.querySelector('.border-l-4').classList.remove('border-red-600');
+                toast.querySelector('.border-l-4').classList.add('border-purple-600');
+            }
+            
+            toast.classList.remove('translate-x-96');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-x-96');
+            }, 3000);
+        }
+
+        function hideToast() {
+            document.getElementById('toast').classList.add('translate-x-96');
+        }
+    </script>
+</body>
+</html>
