@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Database configuration
-DATABASE_URI = os.getenv('DATABASE_URL', 'sqlite:///loan_calculator.db')
+DATABASE_URI = os.getenv('DATABASE_URL', 'mysql+pymysql://root:@localhost:3306/loan_calculator')
 
 # Create engine
 engine = create_engine(DATABASE_URI)
